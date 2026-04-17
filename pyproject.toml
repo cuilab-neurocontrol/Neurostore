@@ -1,0 +1,42 @@
+[project]
+name = "neurostore"
+version = "0.1.0"
+description = "Neural data management system based on NWB architecture with Delta Lake storage"
+requires-python = ">=3.11"
+dependencies = [
+    "deltalake>=0.25.0",
+    "duckdb>=1.2.0",
+    "pyarrow>=15.0.0",
+    "polars>=1.0.0",
+    "pynwb>=2.8.0",
+    "numpy>=1.26.0",
+    "probeinterface>=0.2.0",
+]
+
+[project.optional-dependencies]
+api = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.34.0",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.8.0",
+]
+
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
