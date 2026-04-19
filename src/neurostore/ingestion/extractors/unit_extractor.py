@@ -125,22 +125,38 @@ def _get_brain_regions(
         return [""] * len(indices)
 
 
+_SKIP_COLUMNS = frozenset({"spike_times"})
+
+
+def _serialize(value: object) -> object:
+    """Convert numpy/bytes types to JSON-serializable Python types."""
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return value
+
+
 def _get_metadata(units: object, indices: list[int]) -> list[str]:
-    """Extract sorting metadata for each selected unit."""
+    """Extract all column metadata for each selected unit."""
+    colnames = [c for c in (getattr(units, "colnames", None) or []) if c not in _SKIP_COLUMNS]
+
     metadata_list = []
     for i in indices:
         meta = {}
-        try:
-            sorting_info = str(units["sorting_info"].data[i])
-            if sorting_info and sorting_info != "NA":
-                meta["sorting_info"] = json.loads(sorting_info)
-        except (KeyError, TypeError, json.JSONDecodeError):
-            pass
-
-        try:
-            meta["sorter"] = str(units["sorter"].data[i])
-        except (KeyError, TypeError):
-            pass
-
+        for col in colnames:
+            try:
+                raw = units[col].data[i]
+                value = _serialize(raw)
+                if col == "sorting_info" and isinstance(value, str) and value not in ("", "NA"):
+                    try:
+                        value = json.loads(value)
+                    except json.JSONDecodeError:
+                        pass
+                meta[col] = value
+            except (KeyError, TypeError, IndexError):
+                pass
         metadata_list.append(json.dumps(meta))
     return metadata_list
