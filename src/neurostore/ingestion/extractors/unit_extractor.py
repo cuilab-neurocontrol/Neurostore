@@ -108,6 +108,15 @@ def _get_brain_regions(
         return regions
     except (KeyError, TypeError, IndexError):
         pass
+    
+    try:
+        regions = []
+        for i in indices:
+            loc = units["location"][i]
+            regions.append(loc or "")
+        return regions
+    except (KeyError, TypeError, IndexError):
+        pass
 
     # Fallback to electrodes table
     electrodes = nwb.electrodes
@@ -125,7 +134,7 @@ def _get_brain_regions(
         return [""] * len(indices)
 
 
-_SKIP_COLUMNS = frozenset({"spike_times"})
+_SKIP_COLUMNS = frozenset({"spike_times", "chn_id", "location"})
 
 
 def _serialize(value: object) -> object:
