@@ -5,7 +5,7 @@ import os
 import pyarrow as pa
 from deltalake import DeltaTable, write_deltalake
 
-from neurostore.schemas.registry import TABLE_REGISTRY, get_table_config
+from neurostore.schemas.registry import INGESTION_ORDER, TABLE_REGISTRY, get_table_config
 from neurostore.storage.config import StorageConfig
 
 
@@ -131,6 +131,141 @@ def delete_session(config: StorageConfig, session_id: str) -> None:
         if os.path.isdir(partition_dir) and not any(os.scandir(partition_dir)):
             os.rmdir(partition_dir)
 
+def copy_sessions(
+    source_config: StorageConfig,
+    dest_config: StorageConfig,
+    session_ids: list[str],
+    overwrite: bool = False,
+) -> None:
+    """Copy all data for the given sessions to a new storage location.
+
+    Rows matching ``session_id`` are copied across every session-scoped table,
+    along with the ``paradigm_schemas`` entries for paradigms used by those
+    sessions.
+
+    If the destination is empty (no ``sessions`` table yet), every registered
+    table is created with its full schema so the destination is a standalone
+    neurostore database immediately after the copy. If the destination already
+    holds data, existing tables are reused; missing tables are still created
+    on demand by ``append_to_table``. The ``sessions`` table is written last
+    to preserve the ingestion-order completion-marker contract.
+
+    Args:
+        source_config: Storage that already contains the sessions.
+        dest_config: Storage to copy the data into. Created if absent.
+        session_ids: Session IDs to copy. Must be non-empty.
+        overwrite: If True, replace any of these sessions that already exist
+            in the destination. If False, raise FileExistsError on overlap.
+
+    Raises:
+        ValueError: ``session_ids`` is empty, or source and destination point
+            at the same base path.
+        FileNotFoundError: The source sessions table is missing, or any of
+            ``session_ids`` is not present in the source.
+        FileExistsError: A target session already exists in destination and
+            ``overwrite`` is False.
+    """
+    def _filter_new_paradigm_rows(
+        dest_config: StorageConfig, new_rows: pa.Table
+    ) -> pa.Table:
+        """Return rows from ``new_rows`` whose (paradigm, field_name) is not yet
+        present in the destination paradigm_schemas table."""
+        dest_path = dest_config.table_path("paradigm_schemas")
+        if not DeltaTable.is_deltatable(dest_path):
+            return new_rows
+
+        existing = DeltaTable(dest_path).to_pyarrow_table(
+            columns=["paradigm", "field_name"],
+        )
+        if existing.num_rows == 0:
+            return new_rows
+
+        existing_pairs = set(
+            zip(
+                existing.column("paradigm").to_pylist(),
+                existing.column("field_name").to_pylist(),
+            )
+        )
+        mask = [
+            (p, f) not in existing_pairs
+            for p, f in zip(
+                new_rows.column("paradigm").to_pylist(),
+                new_rows.column("field_name").to_pylist(),
+            )
+        ]
+        return new_rows.filter(pa.array(mask))
+
+    if not session_ids:
+        raise ValueError("session_ids must not be empty")
+
+    if os.path.normpath(source_config.base_path) == os.path.normpath(
+        dest_config.base_path
+    ):
+        raise ValueError("source and destination base paths must differ")
+
+    sessions_path = source_config.table_path("sessions")
+    if not DeltaTable.is_deltatable(sessions_path):
+        raise FileNotFoundError(f"Sessions table does not exist at {sessions_path}")
+
+    requested = list(dict.fromkeys(session_ids))
+
+    source_sessions = DeltaTable(sessions_path).to_pyarrow_table(
+        columns=["session_id", "paradigm"],
+        filters=[("session_id", "in", requested)],
+    )
+    found = set(source_sessions.column("session_id").to_pylist())
+    missing = [sid for sid in requested if sid not in found]
+    if missing:
+        raise FileNotFoundError(f"Sessions not found in source: {missing}")
+
+    paradigms = sorted(
+        {p for p in source_sessions.column("paradigm").to_pylist() if p is not None}
+    )
+
+    if (not os.path.isdir(dest_config.base_path)) or (not DeltaTable.is_deltatable(dest_config.table_path("sessions"))):
+        create_all_tables(dest_config)
+    else:
+        dest_sessions_path = dest_config.table_path("sessions")
+        existing_dest = DeltaTable(dest_sessions_path).to_pyarrow_table(
+            columns=["session_id"],
+            filters=[("session_id", "in", requested)],
+        )
+        already_there = sorted(set(existing_dest.column("session_id").to_pylist()))
+        if already_there and not overwrite:
+            raise FileExistsError(
+                f"Sessions already in destination: {already_there}; "
+                f"pass overwrite=True to replace."
+            )
+        for sid in already_there:
+            delete_session(dest_config, sid)
+
+    for table_name in INGESTION_ORDER:
+        source_table_path = source_config.table_path(table_name)
+        if not DeltaTable.is_deltatable(source_table_path):
+            continue
+
+        table_config = get_table_config(table_name)
+        column_names = [f.name for f in table_config.schema]
+
+        if "session_id" in column_names:
+            filters = [("session_id", "in", requested)]
+        elif table_name == "paradigm_schemas":
+            if not paradigms:
+                continue
+            filters = [("paradigm", "in", paradigms)]
+        else:
+            continue
+
+        data = DeltaTable(source_table_path).to_pyarrow_table(filters=filters)
+        if data.num_rows == 0:
+            continue
+
+        if table_name == "paradigm_schemas":
+            data = _filter_new_paradigm_rows(dest_config, data)
+            if data.num_rows == 0:
+                continue
+
+        append_to_table(dest_config, table_name, data)
 
 def _validate_schema(
     data_schema: pa.Schema, expected_schema: pa.Schema, table_name: str

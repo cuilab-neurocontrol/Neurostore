@@ -273,6 +273,42 @@ def delete_session(config: StorageConfig, session_id: str) -> None
 
 ---
 
+## copy_sessions()
+
+将给定 sessions 的所有数据复制到另一个 neurostore 存储目录，以方便下载数据库到本地使用。
+
+```python
+from neurostore.storage.writer import copy_sessions
+```
+
+**签名：**
+
+```python
+def copy_sessions(
+    source_config: StorageConfig,
+    dest_config: StorageConfig,
+    session_ids: list[str],
+    overwrite: bool = False,
+) -> None
+```
+
+**参数：**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `source_config` | `StorageConfig` | — | 源存储 |
+| `dest_config` | `StorageConfig` | — | 目标存储；为空目录时自动建表 |
+| `session_ids` | `list[str]` | — | 要复制的 session ID，非空 |
+| `overwrite` | `bool` | `False` | 目标已存在同 ID 时是否先删后写 |
+
+**行为：**
+
+- 目标缺少 `sessions` 表时自动调用 `create_all_tables()` 建立完整结构
+- 按 `INGESTION_ORDER` 复制所有含 `session_id` 的表，`sessions` 表最后写入
+- 同步复制涉及到的 `paradigm_schemas` 行，按 `(paradigm, field_name)` 去重
+
+---
+
 ## session_exists()
 
 检查指定 NWB 文件是否已导入。
