@@ -20,11 +20,11 @@ from neurostore.storage.writer import create_all_tables
 # 指定数据存放的根目录
 config = StorageConfig(base_path="/data/neurostore_data")
 
-# 创建全部 10 张 Delta Lake 表（如果目录已存在则跳过）
+# 创建全部 11 张 Delta Lake 表（如果目录已存在则跳过）
 create_all_tables(config)
 ```
 
-执行后，`/data/neurostore_data/` 下会出现 10 个子目录，每个对应一张表：
+执行后，`/data/neurostore_data/` 下会出现 11 个子目录，每个对应一张表：
 
 ```
 /data/neurostore_data/
@@ -35,6 +35,7 @@ create_all_tables(config)
 ├── spikes/
 ├── trials/
 ├── behavior/
+├── hand_trajectories/
 ├── events/
 ├── markers/
 └── paradigm_schemas/
@@ -52,7 +53,7 @@ nwb_path = "/data/share_rw/Neucyber/Max/Brain_control/260321_Interception_001/fo
 result = ingest_session(config, nwb_path)
 ```
 
-`ingest_session()` 会依次调用 9 个 extractor，按顺序将数据写入各张 Delta Lake 表。
+`ingest_session()` 会依次调用 10 个 extractor，按顺序将数据写入各张 Delta Lake 表。
 
 ---
 
@@ -142,6 +143,10 @@ print(f"共 {len(trials)} 个 trials")
 # 获取 spikes
 spikes = catalog.get_spikes(session_id=result.session_id, t_start=0.0, t_end=10.0)
 print(f"前 10 秒内有 {len(spikes.timestamps)} 个 spikes")
+
+# 获取可选的 Vicon 手部轨迹
+hand = catalog.hand_trajectories(session_id=result.session_id)
+print(f"手部轨迹有 {len(hand)} 行")
 ```
 
 ---

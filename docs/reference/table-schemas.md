@@ -15,8 +15,9 @@
 | [spikes](#spikes) | 脉冲时间戳 | `session_id` | `unit_id`, `timestamp` |
 | [trials](#trials) | 行为试次元数据 | `session_id` | `start_time` |
 | [behavior](#behavior) | 行为时间序列 | `session_id` | `group_name`, `series_name`, `timestamp` |
-| [events](#events) | 事件标记（可选） | `session_id` | `timestamp` |
+| [hand_trajectories](#hand_trajectories) | 手部三维运动轨迹（可选） | `session_id` | `timestamp` |
 | [markers](#markers) | 试次/epoch 边界与行为事件 | `session_id` | `timestamp` |
+| [events](#events) | 事件标记（可选） | `session_id` | `timestamp` |
 | [paradigm_schemas](#paradigm_schemas) | Agent 语义发现元数据 | — | `paradigm` |
 
 ---
@@ -33,8 +34,9 @@ sessions (1)
   ├── spikes (N)      — session_id, unit_id → units.unit_id
   ├── trials (N)      — session_id
   ├── behavior (N)    — session_id
-  ├── events (N)      — session_id
-  └── markers (N)     — session_id
+  ├── hand_trajectories (N, 可选) — session_id
+  ├── markers (N)     — session_id
+  └── events (N)      — session_id
 ```
 
 > 注意：Delta Lake 不强制外键约束。上述关系通过 ingestion pipeline 的写入顺序和 extractor 逻辑来保证。
@@ -177,17 +179,17 @@ sessions (1)
 
 ---
 
-### events
+### hand_trajectories
 
-可选的事件标记表。当前为占位表，extractor 返回空表。
+手部三维运动轨迹数据。从 NWB `processing["behavior"]` 中的 `ViconMotion` `SpatialSeries` 提取。该表为可选数据表：没有 Vicon motion 数据的 session 写入 0 行，不创建该 session 的数据分区。
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `event_id` | `string` | 事件唯一标识符 |
 | `session_id` | `string` | 所属会话 |
-| `timestamp` | `float64` | 事件时间（秒） |
-| `event_type` | `string` | 事件类型 |
-| `metadata` | `string` | JSON 序列化的附加元数据 |
+| `timestamp` | `float64` | 时间戳（秒） |
+| `x` | `float64` | X 坐标 |
+| `y` | `float64` | Y 坐标 |
+| `z` | `float64` | Z 坐标 |
 
 - **分区键**：`session_id`
 - **排序键**：`timestamp`
@@ -204,6 +206,23 @@ sessions (1)
 | `session_id` | `string` | 所属会话 |
 | `timestamp` | `float64` | 标记时间（秒） |
 | `marker_type` | `string` | 标记类型 |
+| `metadata` | `string` | JSON 序列化的附加元数据 |
+
+- **分区键**：`session_id`
+- **排序键**：`timestamp`
+
+---
+
+### events
+
+可选的事件标记表。当前为占位表，extractor 返回空表。
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `event_id` | `string` | 事件唯一标识符 |
+| `session_id` | `string` | 所属会话 |
+| `timestamp` | `float64` | 事件时间（秒） |
+| `event_type` | `string` | 事件类型 |
 | `metadata` | `string` | JSON 序列化的附加元数据 |
 
 - **分区键**：`session_id`
@@ -270,6 +289,7 @@ sessions (1)
 | `src/neurostore/schemas/spikes.py` | `SPIKES_SCHEMA` |
 | `src/neurostore/schemas/trials.py` | `TRIALS_SCHEMA` |
 | `src/neurostore/schemas/behavior.py` | `BEHAVIOR_SCHEMA` |
+| `src/neurostore/schemas/hand_trajectories.py` | `HAND_TRAJECTORIES_SCHEMA` |
 | `src/neurostore/schemas/events.py` | `EVENTS_SCHEMA` |
 | `src/neurostore/schemas/markers.py` | `MARKERS_SCHEMA` |
 | `src/neurostore/schemas/paradigm_schemas.py` | `PARADIGM_SCHEMAS_SCHEMA` |

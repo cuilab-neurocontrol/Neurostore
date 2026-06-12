@@ -1,6 +1,7 @@
 """Tests for schema registry."""
 
 import pytest
+import pyarrow as pa
 
 from neurostore.schemas.registry import (
     INGESTION_ORDER,
@@ -10,13 +11,14 @@ from neurostore.schemas.registry import (
 
 
 class TestTableRegistry:
-    def test_all_nine_tables_registered(self) -> None:
-        assert len(TABLE_REGISTRY) == 9
+    def test_all_eleven_tables_registered(self) -> None:
+        assert len(TABLE_REGISTRY) == 11
 
     def test_expected_tables_exist(self) -> None:
         expected = {
             "sessions", "probes", "channels", "units", "spikes",
-            "trials", "markers", "events", "paradigm_schemas",
+            "trials", "markers", "behavior", "hand_trajectories",
+            "events", "paradigm_schemas",
         }
         assert set(TABLE_REGISTRY.keys()) == expected
 
@@ -43,6 +45,17 @@ class TestTableRegistry:
     def test_spikes_partitioned_by_session(self) -> None:
         config = get_table_config("spikes")
         assert "session_id" in config.partition_columns
+
+    def test_hand_trajectories_config(self) -> None:
+        config = get_table_config("hand_trajectories")
+        assert config.schema.names == ["session_id", "timestamp", "x", "y", "z"]
+        assert config.schema.field("session_id").type == pa.string()
+        assert config.schema.field("timestamp").type == pa.float64()
+        assert config.schema.field("x").type == pa.float64()
+        assert config.schema.field("y").type == pa.float64()
+        assert config.schema.field("z").type == pa.float64()
+        assert config.partition_columns == ("session_id",)
+        assert config.sort_columns == ("timestamp",)
 
     def test_sessions_not_partitioned(self) -> None:
         config = get_table_config("sessions")

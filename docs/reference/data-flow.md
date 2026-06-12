@@ -12,7 +12,7 @@ NWB-HDF5 文件 (pynwb)
        ├── 文件路径 ──→ [路径解析器] ──→ PathMetadata
        │                                   (dataset, subject, paradigm, ...)
        │
-       └── NWB 内容 ──→ [9 个 Extractor] ──→ 9 张 PyArrow Table
+       └── NWB 内容 ──→ [10 个 Extractor] ──→ 10 张 NWB 派生 PyArrow Table
                               │
                               ▼
                      [Delta Lake Writer]
@@ -46,6 +46,7 @@ NWB-HDF5 文件 (pynwb)
 | `trial_extractor` | `nwb.trials` | trials | 异构的 trial 参数序列化为 JSON `params` |
 | `marker_extractor` | `nwb.processing`, `nwb.epochs`, `nwb.trials` | markers | 从 BehavioralEvents、epochs、trial 边界创建标记 |
 | `behavior_extractor` | `nwb.processing` (BehavioralTimeSeries/Events) | behavior | 数值 → `values` 列表，非数值 → `values_json` 字符串 |
+| `hand_trajectory_extractor` | `nwb.processing["behavior"].data_interfaces["ViconMotion"]` | hand_trajectories | 可选 Vicon motion 数据，前三列映射为 `x/y/z` |
 | `event_extractor` | — | events | 占位实现，返回空表 |
 | `session_extractor` | NWB 元数据 + PathMetadata | sessions | 合并 NWB 内在元数据和路径推导的元数据 |
 
@@ -67,9 +68,10 @@ Ingestion pipeline 按以下固定顺序写入表，**sessions 表最后写入**
 5. trials
 6. markers
 7. behavior
-8. events
-9. paradigm_schemas
-10. sessions          ← 最后写入（完成标记）
+8. hand_trajectories
+9. events
+10. paradigm_schemas
+11. sessions          ← 最后写入（完成标记）
 ```
 
 > 此顺序定义在 `src/neurostore/schemas/registry.py` 的 `INGESTION_ORDER` 常量中。

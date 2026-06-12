@@ -20,6 +20,11 @@ from neurostore.schemas.events import (
     PARTITION_COLUMNS as EVENTS_PARTITIONS,
     SORT_COLUMNS as EVENTS_SORT,
 )
+from neurostore.schemas.hand_trajectories import (
+    HAND_TRAJECTORIES_SCHEMA,
+    PARTITION_COLUMNS as HAND_TRAJECTORIES_PARTITIONS,
+    SORT_COLUMNS as HAND_TRAJECTORIES_SORT,
+)
 from neurostore.schemas.markers import (
     MARKERS_SCHEMA,
     PARTITION_COLUMNS as MARKERS_PARTITIONS,
@@ -76,6 +81,7 @@ INGESTION_ORDER: tuple[str, ...] = (
     "trials",
     "markers",
     "behavior",
+    "hand_trajectories",
     "events",
     "paradigm_schemas",
     "sessions",
@@ -83,6 +89,12 @@ INGESTION_ORDER: tuple[str, ...] = (
 
 _REGISTRY: dict[str, TableConfig] = {
     "behavior": TableConfig("behavior", BEHAVIOR_SCHEMA, BEHAVIOR_PARTITIONS, BEHAVIOR_SORT),
+    "hand_trajectories": TableConfig(
+        "hand_trajectories",
+        HAND_TRAJECTORIES_SCHEMA,
+        HAND_TRAJECTORIES_PARTITIONS,
+        HAND_TRAJECTORIES_SORT,
+    ),
     "sessions": TableConfig("sessions", SESSIONS_SCHEMA, SESSIONS_PARTITIONS, SESSIONS_SORT),
     "probes": TableConfig("probes", PROBES_SCHEMA, PROBES_PARTITIONS, PROBES_SORT),
     "channels": TableConfig("channels", CHANNELS_SCHEMA, CHANNELS_PARTITIONS, CHANNELS_SORT),

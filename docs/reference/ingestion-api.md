@@ -41,12 +41,12 @@ def ingest_session(
 1. 调用 `parse_nwb_path()` 从文件路径提取 `PathMetadata`，再合并 `overrides`
 2. 若 `force=False` 且 `session_exists()` 为 `True`，直接返回 `error="already_ingested"`
 3. 若 `force=True`，先调用 `delete_session()` 删除旧数据
-4. 使用 `NWBHDF5IO` 打开文件，调用 9 个 extractor 提取数据
+4. 使用 `NWBHDF5IO` 打开文件，调用 10 个 extractor 提取数据
 5. 按固定写入顺序写入各表，sessions 表最后写入
 6. 捕获任何异常，在 `IngestResult.error` 中返回错误信息
 
 **写入顺序（固定）：**
-`probes → channels → units → spikes → trials → markers → behavior → events → sessions`
+`probes → channels → units → spikes → trials → markers → behavior → hand_trajectories → events → paradigm_schemas → sessions`
 
 ---
 

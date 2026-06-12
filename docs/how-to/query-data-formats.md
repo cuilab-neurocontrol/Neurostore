@@ -106,6 +106,18 @@ print(spike_slice.timestamps)   # np.ndarray
 print(spike_slice.time_range)   # (10.0, 20.0)
 ```
 
+### 获取手部运动轨迹
+
+`hand_trajectories` 是可选表；没有 Vicon motion 数据的 session 会返回 0 行。
+
+```python
+session_id = "Max_260609_NPInterception_001_np"
+
+hand = catalog.hand_trajectories(session_id)
+
+print(hand.select(["timestamp", "x", "y", "z"]).head())
+```
+
 ### 浏览 paradigm_schemas
 
 ```python
@@ -168,6 +180,15 @@ with QueryEngine(config) as qe:
 
 ```python
 with QueryEngine(config) as qe:
+    # 读取某个时间窗内的 Vicon 手部轨迹
+    hand = qe.sql("""
+        SELECT timestamp, x, y, z
+        FROM hand_trajectories
+        WHERE session_id = 'Max_260609_NPInterception_001_np'
+          AND timestamp BETWEEN 10.0 AND 20.0
+        ORDER BY timestamp
+    """)
+
     # 统计每个 session 的 unit 数量
     df = qe.sql("""
         SELECT session_id, COUNT(*) as n_units

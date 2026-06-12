@@ -187,7 +187,7 @@ delete_session(config, "Max_260321_Interception_001_bmi")
 
 此操作会在所有包含 `session_id` 字段的表中删除对应行，使用 Delta Lake 事务性 `delete()`，精确按 `session_id` 匹配。`paradigm_schemas` 表不含 `session_id`，自动跳过。
 
-受影响的表（共 9 张）：`sessions`、`probes`、`channels`、`units`、`spikes`、`trials`、`behavior`、`events`、`markers`
+受影响的表（共 10 张）：`sessions`、`probes`、`channels`、`units`、`spikes`、`trials`、`behavior`、`hand_trajectories`、`events`、`markers`
 
 ### 删除并重新导入
 

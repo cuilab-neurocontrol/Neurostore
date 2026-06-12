@@ -42,6 +42,7 @@ config = StorageConfig.from_env()
 ├── spikes/
 ├── trials/
 ├── behavior/
+├── hand_trajectories/
 ├── events/
 ├── markers/
 └── paradigm_schemas/

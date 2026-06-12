@@ -10,6 +10,7 @@ from pynwb import NWBHDF5IO, NWBFile
 from neurostore.ingestion.extractors.behavior_extractor import extract_behavior
 from neurostore.ingestion.extractors.channel_extractor import extract_channels
 from neurostore.ingestion.extractors.event_extractor import extract_events
+from neurostore.ingestion.extractors.hand_trajectory_extractor import extract_hand_trajectories
 from neurostore.ingestion.extractors.marker_extractor import extract_markers
 from neurostore.ingestion.extractors.probe_extractor import extract_probes
 from neurostore.ingestion.extractors.session_extractor import extract_session
@@ -17,6 +18,7 @@ from neurostore.ingestion.extractors.spike_extractor import extract_spikes
 from neurostore.ingestion.extractors.trial_extractor import extract_trials
 from neurostore.ingestion.extractors.unit_extractor import extract_units
 from neurostore.ingestion.path_parser import PathMetadata, parse_nwb_path
+from neurostore.schemas.registry import INGESTION_ORDER
 from neurostore.storage.config import StorageConfig
 from neurostore.storage.writer import append_to_table, delete_session, session_exists
 
@@ -100,7 +102,7 @@ def _extract_and_write(
 ) -> IngestResult:
     """Extract all data from NWB and write to Delta Lake tables.
 
-    Order: probes -> channels -> units -> spikes -> trials -> markers -> events -> sessions (last)
+    Order follows INGESTION_ORDER, with sessions written last as a completion marker.
     """
     # Extract units first to get selected indices for spike extraction
     units_table, selected_indices = extract_units(nwb, session_id, sorter_filter)
@@ -127,18 +129,16 @@ def _extract_and_write(
         "trials": extract_trials(nwb, session_id),
         "markers": extract_markers(nwb, session_id),
         "behavior": extract_behavior(nwb, session_id),
+        "hand_trajectories": extract_hand_trajectories(nwb, session_id),
         "events": extract_events(nwb, session_id),
         "sessions": extract_session(nwb, session_id, nwb_path, path_meta),
     }
 
     row_counts: dict[str, int] = {}
 
-    write_order = [
-        "probes", "channels", "units", "spikes",
-        "trials", "markers", "behavior", "events", "sessions",
-    ]
-
-    for table_name in write_order:
+    for table_name in INGESTION_ORDER:
+        if table_name not in extracted:
+            continue
         table_data = extracted[table_name]
         row_counts[table_name] = table_data.num_rows
 
@@ -155,5 +155,4 @@ def _extract_and_write(
         success=True,
         row_counts=row_counts,
     )
-
 

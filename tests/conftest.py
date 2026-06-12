@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pytest
 from pynwb import NWBHDF5IO, NWBFile
+from pynwb.behavior import SpatialSeries
 from pynwb.ecephys import ElectricalSeries
 
 from neurostore.storage.config import StorageConfig
@@ -91,6 +92,26 @@ def sample_nwb_path(tmp_path: Path) -> str:
             outcome=outcome,
             target_direction=direction,
         )
+
+    behavior_module = nwb.create_processing_module(
+        name="behavior",
+        description="Behavior data",
+    )
+    behavior_module.add(
+        SpatialSeries(
+            name="ViconMotion",
+            data=np.array(
+                [
+                    [1.0, 2.0, 3.0],
+                    [4.0, 5.0, 6.0],
+                    [7.0, 8.0, 9.0],
+                ],
+                dtype=np.float64,
+            ),
+            timestamps=np.array([0.1, 0.2, 0.3], dtype=np.float64),
+            reference_frame="world",
+        )
+    )
 
     # Write to file
     with NWBHDF5IO(nwb_path, "w") as io:

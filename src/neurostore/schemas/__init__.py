@@ -2,6 +2,7 @@
 
 from neurostore.schemas.channels import CHANNELS_SCHEMA
 from neurostore.schemas.events import EVENTS_SCHEMA
+from neurostore.schemas.hand_trajectories import HAND_TRAJECTORIES_SCHEMA
 from neurostore.schemas.markers import MARKERS_SCHEMA
 from neurostore.schemas.paradigm_schemas import PARADIGM_SCHEMAS_SCHEMA
 from neurostore.schemas.probes import PROBES_SCHEMA
@@ -14,6 +15,7 @@ from neurostore.schemas.units import UNITS_SCHEMA
 __all__ = [
     "CHANNELS_SCHEMA",
     "EVENTS_SCHEMA",
+    "HAND_TRAJECTORIES_SCHEMA",
     "INGESTION_ORDER",
     "MARKERS_SCHEMA",
     "PARADIGM_SCHEMAS_SCHEMA",

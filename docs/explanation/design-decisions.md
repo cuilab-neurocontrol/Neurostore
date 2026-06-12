@@ -29,7 +29,7 @@
 
 ---
 
-## 为什么拆分为 10 张表
+## 为什么拆分为 11 张表
 
 ### 范式化 vs 宽表
 
@@ -47,12 +47,12 @@
 
 4. **语义清晰**：每张表有明确的语义边界 — probes 是物理设备、channels 是电极位置、units 是分选结果、spikes 是时间序列。
 
-### 10 张表的划分逻辑
+### 11 张表的划分逻辑
 
 ```
 物理层：probes → channels
 分选层：units → spikes
-行为层：trials → behavior → markers → events
+行为层：trials → behavior → hand_trajectories → markers → events
 元数据层：sessions → paradigm_schemas
 ```
 

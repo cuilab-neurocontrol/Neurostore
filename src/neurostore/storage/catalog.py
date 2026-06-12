@@ -5,7 +5,9 @@ from typing import Any
 
 import numpy as np
 import polars as pl
+import pyarrow as pa
 
+from neurostore.schemas.hand_trajectories import HAND_TRAJECTORIES_SCHEMA
 from neurostore.storage.config import StorageConfig
 from neurostore.storage.reader import read_table, read_table_as_polars
 
@@ -75,6 +77,21 @@ class Catalog:
             self._config, "probes", filters=[("session_id", "=", session_id)]
         )
 
+    def hand_trajectories(self, session_id: str) -> pl.DataFrame:
+        """Get Vicon hand trajectories for a session.
+
+        Returns an empty DataFrame when the session has no hand trajectory data
+        or the optional hand_trajectories table has not been created yet.
+        """
+        try:
+            return read_table_as_polars(
+                self._config,
+                "hand_trajectories",
+                filters=[("session_id", "=", session_id)],
+            )
+        except FileNotFoundError:
+            return _empty_polars_from_schema(HAND_TRAJECTORIES_SCHEMA)
+
     def paradigm_schemas(self, paradigm: str | None = None) -> pl.DataFrame:
         """Browse paradigm schema definitions (Agent discovery)."""
         filters = _build_filters(paradigm=paradigm)
@@ -123,3 +140,8 @@ class Catalog:
 def _build_filters(**kwargs: Any) -> list[tuple[str, str, Any]]:
     """Build filter tuples from keyword arguments, skipping None values."""
     return [(key, "=", value) for key, value in kwargs.items() if value is not None]
+
+
+def _empty_polars_from_schema(schema: pa.Schema) -> pl.DataFrame:
+    """Build an empty Polars DataFrame preserving a PyArrow schema."""
+    return pl.from_arrow(schema.empty_table())

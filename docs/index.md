@@ -1,6 +1,6 @@
 # Neurostore 数据格式文档
 
-Neurostore 是一个基于 **NWB (Neurodata Without Borders)** 和 **Delta Lake** 的神经数据管理系统。它将 NWB-HDF5 文件中的多模态神经记录数据转换为 10 张规范化的 Delta Lake 表，支持通过 Catalog API、SQL (DuckDB) 和 PyArrow/Polars/NumPy 进行高效查询。
+Neurostore 是一个基于 **NWB (Neurodata Without Borders)** 和 **Delta Lake** 的神经数据管理系统。它将 NWB-HDF5 文件中的多模态神经记录数据转换为 11 张规范化的 Delta Lake 表，支持通过 Catalog API、SQL (DuckDB) 和 PyArrow/Polars/NumPy 进行高效查询。
 
 ---
 
@@ -28,14 +28,14 @@ Neurostore 是一个基于 **NWB (Neurodata Without Borders)** 和 **Delta Lake*
 完整的技术规格。
 
 - [Ingestion API 参考](reference/ingestion-api.md) — `ingest_session()`、`IngestResult`、`PathMetadata`、`validate_round_trip()` 等完整签名
-- [表结构参考](reference/table-schemas.md) — 10 张表的字段定义、类型、分区键、排序键、表间关系
+- [表结构参考](reference/table-schemas.md) — 11 张表的字段定义、类型、分区键、排序键、表间关系
 - [数据流与转换映射](reference/data-flow.md) — NWB → Extractor → Delta Lake 的完整映射、路径解析规则、写入顺序
 
 ### 解释（理解导向）
 
 设计背后的思考与权衡。
 
-- [数据格式设计决策](explanation/design-decisions.md) — 为什么选择 Delta Lake、为什么拆分 10 张表、分区策略、JSON 字段权衡、sessions 作为完成标记
+- [数据格式设计决策](explanation/design-decisions.md) — 为什么选择 Delta Lake、为什么拆分 11 张表、分区策略、JSON 字段权衡、sessions 作为完成标记
 
 ---
 
@@ -45,8 +45,8 @@ Neurostore 是一个基于 **NWB (Neurodata Without Borders)** 和 **Delta Lake*
 
 ```
 NWB-HDF5 文件
-    ↓  路径解析 + 9 个 Extractor
-Delta Lake 表 (10 张)
+    ↓  路径解析 + 10 个 Extractor
+Delta Lake 表 (11 张)
     ↓
 Catalog API / SQL (DuckDB) / PyArrow / Polars / NumPy
 ```
@@ -62,6 +62,7 @@ Catalog API / SQL (DuckDB) / PyArrow / Polars / NumPy
 | spikes | 脉冲时间戳 | 每 session 数十万-数百万行 |
 | trials | 行为试次 | 每 session 20-500 行 |
 | behavior | 行为时间序列 | 每 session 数千-数万行 |
+| hand_trajectories | 手部三维运动轨迹（可选） | 每 session 0-数十万行 |
 | markers | 事件标记 | 每 session 数十-数百行 |
 | events | 可选事件 | 预留 |
 | paradigm_schemas | 范式字段定义 | 全局少量行 |
