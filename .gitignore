@@ -210,6 +210,5 @@ __marimo__/
 # Projects
 data/
 logs/*
-scripts/*
 /*.txt
 /*.csv
